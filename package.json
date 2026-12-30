@@ -1,12 +1,14 @@
 {
   "name": "penodejs-26225",
   "version": "1.0.0",
-  "description": "Proyecto Node.js Pre Entrega pa configurado con ESModules",
+  "description": "API REST de productos con Express, Firestore y JWT - Proyecto Final Node.js",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node --watch index.js",
+    "seed": "node scripts/seed.js",
+    "pre-entrega": "node pre-entrega/index.js"
   },
   "repository": {
     "type": "git",
@@ -18,5 +20,16 @@
   "bugs": {
     "url": "https://github.com/LyonyaD/PENodejs-26225/issues"
   },
-  "homepage": "https://github.com/LyonyaD/PENodejs-26225#readme"
+  "homepage": "https://github.com/LyonyaD/PENodejs-26225#readme",
+  "dependencies": {
+    "body-parser": "^2.4.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "firebase": "^13.5.1",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "engines": {
+    "node": "24.x"
+  }
 }

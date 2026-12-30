@@ -1,59 +1,37 @@
-const API_BASE_URL = 'https://fakestoreapi.com'; // URL base de la API de Fake Store para el proyecto de pre entrega 
+// Punto de entrada de la API: crea el servidor y conecta todas las piezas.
+import express from 'express';
+import cors from 'cors';
+import bodyParser from 'body-parser';
+import { env } from './src/config/env.js';
+import authRouter from './src/routes/auth.routes.js';
+import productsRouter from './src/routes/products.routes.js';
+import { requestLogger } from './src/middlewares/request-logger.js';
+import { notFound, errorHandler } from './src/middlewares/error-handler.js';
 
-async function handleRequest() { // Función principal que maneja las solicitudes HTTP a la API de Fake Store desde la terminal
-  const args = process.argv.slice(2); // Extrae los argumentos pasados desde la terminal, omitiendo los dos primeros elementos (node y el archivo index.js)
-  const method = args[0]?.toUpperCase();
-  const endpoint = args[1];
+const app = express();
 
-  if (!method || !endpoint) {
-    console.error('❌ Comando incompleto. Ejemplos de uso:');
-    console.error('  npm run start -- GET products');
-    console.error('  npm run start -- GET products/15');
-    console.error('  npm run start -- POST products "T-Shirt-Rex" 300 "remeras"');
-    console.error('  npm run start -- DELETE products/7');
-    return;
-  }
+// --- Middlewares globales: se ejecutan en orden, en cada petición ---
+app.use(requestLogger); // Muestra en consola qué se pidió
+app.use(cors()); // Permite que un frontend de otro origen consulte la API
+app.use(bodyParser.json()); // Convierte el body JSON en un objeto: req.body
 
-  const url = `${API_BASE_URL}/${endpoint}`;
-  let options = { method };
+// --- Rutas ---
+// Ruta de bienvenida: sirve para comprobar rápido que la API está en línea
+app.get('/', (req, res) => {
+  res.json({ message: 'API de productos funcionando' });
+});
+app.use('/auth', authRouter); // POST /auth/login
+app.use('/api/products', productsRouter); // CRUD de productos
 
-  try {
-    // Manejo según el método HTTP
-    if (method === 'POST') {
-      // Usamos destructuring para extraer title, price y category de los argumentos restantes
-      const [title, price, category] = args.slice(2);
+// --- Manejo de errores: va al final para atrapar lo que nadie respondió ---
+app.use(notFound); // 404 para rutas que no existen
+app.use(errorHandler); // Errores lanzados en cualquier capa
 
-      if (!title || !price || !category) {
-        console.error('❌ Faltan datos. Estructura requerida: POST products <title> <price> <category>');
-        return;
-      }
-
-      options.headers = { 'Content-Type': 'application/json' };
-      options.body = JSON.stringify({
-        title,
-        price: Number(price),
-        category,
-        description: 'Nuevo producto agregado desde la terminal',
-        image: 'https://i.imgur.com/ZLK2Jx2.jpg'
-      });
-    } else if (method !== 'GET' && method !== 'DELETE') {
-      console.error(`❌ Método HTTP no soportado: ${method}`);
-      return;
-    }
-
-    console.log(`🌐 Ejecutando [${method}] en ${url}...\n`);
-    const response = await fetch(url, options);
-
-    if (!response.ok) {
-      throw new Error(`Error HTTP: ${response.status} - ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    console.log('📦 Respuesta de la API:\n', JSON.stringify(data, null, 2));
-
-  } catch (error) {
-    console.error('❌ Hubo un error en la operación:', error.message);
-  }
+// En Vercel no hace falta abrir un puerto: la plataforma usa la app exportada.
+if (!process.env.VERCEL) {
+  app.listen(env.port, () => {
+    console.log(`Servidor escuchando en http://localhost:${env.port}`);
+  });
 }
 
-handleRequest();
+export default app;
