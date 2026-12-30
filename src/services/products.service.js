@@ -7,7 +7,7 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 // Valida el body y devuelve solo los campos conocidos.
 // Así nadie puede guardar propiedades inesperadas en la base.
 const parseProduct = (body) => {
-  const { nombre, categoria, precio, stock } = body ?? {};
+  const { nombre, categoria, precio, stock, descripcion, imagen } = body ?? {};
   const errors = [];
 
   if (!isText(nombre)) errors.push('nombre debe ser un texto');
@@ -18,12 +18,29 @@ const parseProduct = (body) => {
   if (!Number.isInteger(stock) || stock < 0) {
     errors.push('stock debe ser un número entero mayor o igual a 0');
   }
+  // descripcion e imagen son opcionales: solo se validan si vienen en el body
+  if (descripcion !== undefined && !isText(descripcion)) {
+    errors.push('descripcion debe ser un texto');
+  }
+  if (imagen !== undefined && !isText(imagen)) {
+    errors.push('imagen debe ser un texto');
+  }
 
   if (errors.length > 0) {
     throw new HttpError(400, `Datos inválidos: ${errors.join('; ')}`);
   }
 
-  return { nombre: nombre.trim(), categoria: categoria.trim(), precio, stock };
+  const product = {
+    nombre: nombre.trim(),
+    categoria: categoria.trim(),
+    precio,
+    stock,
+  };
+  // Firestore rechaza valores undefined: se agregan solo si llegaron
+  if (descripcion !== undefined) product.descripcion = descripcion.trim();
+  if (imagen !== undefined) product.imagen = imagen.trim();
+
+  return product;
 };
 
 // Devuelve todos los productos, o solo los de una categoría si se indicó
@@ -44,8 +61,10 @@ export const addProduct = (body) => productsModel.create(parseProduct(body));
 
 export const editProduct = async (id, body) => {
   const changes = parseProduct(body);
-  await findProduct(id); // Corta con 404 si no existe
-  return productsModel.update(id, changes);
+  const product = await findProduct(id); // Corta con 404 si no existe
+  await productsModel.update(id, changes);
+  // Une los datos guardados con los cambios para devolver el producto completo
+  return { ...product, ...changes };
 };
 
 // Devuelve el producto borrado para que el cliente sepa qué se eliminó

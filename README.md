@@ -2,6 +2,8 @@
 
 Proyecto final del curso Back-End / Node JS. Permite leer, crear, actualizar y eliminar los productos de una tienda. Usa Express, guarda los datos en Firestore y protege las operaciones de escritura con JWT.
 
+**API publicada:** https://pe-nodejs-26225.vercel.app
+
 ## Instalación
 
 Requiere Node.js 24 (versión 24.12 o superior).
@@ -9,7 +11,7 @@ Requiere Node.js 24 (versión 24.12 o superior).
 ```bash
 npm install
 cp .env.example .env   # completar los valores
-npm run seed           # opcional: carga productos de ejemplo
+npm run seed           # opcional: importa los productos de Fake Store API
 npm run start
 ```
 
@@ -19,7 +21,7 @@ La API queda disponible en `http://localhost:3000`.
 | --- | --- |
 | `npm run start` | Inicia el servidor |
 | `npm run dev` | Inicia el servidor y lo reinicia al guardar cambios |
-| `npm run seed` | Agrega productos de ejemplo (ejecutar una sola vez) |
+| `npm run seed` | Importa los productos de [Fake Store API](https://fakestoreapi.com/); no hace nada si ya hay productos |
 | `npm run pre-entrega -- GET products` | Ejecuta la pre-entrega |
 
 ## Firestore
@@ -50,7 +52,7 @@ Limitación conocida: el JWT protege la API, pero con estas reglas quien conozca
 | Método | Ruta | Token | Descripción |
 | --- | --- | --- | --- |
 | POST | `/auth/login` | No | Devuelve el Bearer token |
-| GET | `/api/products` | No | Lista los productos. Filtro opcional: `?category=remeras` |
+| GET | `/api/products` | No | Lista los productos. Filtro opcional: `?category=electronics` |
 | GET | `/api/products/:id` | No | Devuelve un producto |
 | POST | `/api/products/create` | Sí | Crea un producto |
 | PUT | `/api/products/:id` | Sí | Actualiza un producto (requiere todos los campos) |
@@ -69,6 +71,8 @@ Las rutas con token necesitan el header `Authorization: Bearer <token>`. El toke
 ```json
 { "nombre": "Remera Rex", "categoria": "remeras", "precio": 15000, "stock": 25 }
 ```
+
+Además se pueden enviar `descripcion` e `imagen` (opcionales, textos no vacíos).
 
 ### Respuestas
 
@@ -94,6 +98,6 @@ src/
   middlewares/      Autenticación, registro de peticiones y errores
   config/           Variables de entorno y conexión con Firebase
   utils/            Funciones de JWT y errores HTTP
-scripts/seed.js     Carga de productos de ejemplo
+scripts/seed.js     Importa los productos de Fake Store API
 pre-entrega/        Primera entrega del curso
 ```

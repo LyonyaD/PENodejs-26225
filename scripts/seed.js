@@ -1,15 +1,38 @@
-// Carga productos de ejemplo en Firestore. Uso: npm run seed
-// Ejecutarlo una sola vez: cada ejecución vuelve a agregar los productos.
-import { addProduct } from '../src/services/products.service.js';
+// Importa los productos de Fake Store API en Firestore. Uso: npm run seed
+// Si la colección ya tiene productos no agrega nada, así no se duplican.
+import {
+  addProduct,
+  listProducts,
+} from '../src/services/products.service.js';
 
-const products = [
-  { nombre: 'Remera Rex', categoria: 'remeras', precio: 15000, stock: 25 },
-  { nombre: 'Buzo canguro', categoria: 'abrigos', precio: 42000, stock: 10 },
-  { nombre: 'Zapatillas urbanas', categoria: 'calzado', precio: 89000, stock: 8 },
-  { nombre: 'Gorra negra', categoria: 'accesorios', precio: 12000, stock: 30 },
-];
+const API_URL = 'https://fakestoreapi.com/products';
 
-for (const product of products) {
-  const { id, nombre } = await addProduct(product);
-  console.log(`Creado: ${nombre} (id: ${id})`);
+// Trae los productos de la API y los adapta a nuestros campos
+const fetchProducts = async () => {
+  const response = await fetch(API_URL);
+  // fetch no lanza error con un 404 o 500: hay que revisarlo a mano
+  if (!response.ok) {
+    throw new Error(`Fake Store API respondió con estado ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.map((item) => ({
+    nombre: item.title.trim(),
+    categoria: item.category,
+    precio: item.price,
+    stock: item.rating.count, // La API no tiene stock: usamos este número
+    descripcion: item.description,
+    imagen: item.image,
+  }));
+};
+
+const existing = await listProducts();
+
+if (existing.length > 0) {
+  console.log('La colección ya tiene productos: no se agregó nada.');
+} else {
+  for (const product of await fetchProducts()) {
+    const { id, nombre } = await addProduct(product);
+    console.log(`Creado: ${nombre} (id: ${id})`);
+  }
 }
